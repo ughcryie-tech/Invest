@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0d12;
+  --color-surface: #11161d;
+  --color-raised: #171e27;
+  --color-line: #222b37;
+  --color-fg: #e7ebf1;
+  --color-muted: #8793a3;
+  --color-accent: #6c9bff;
+  --color-pos: #3fbf86;
+  --color-neg: #ec5f58;
+  --color-warn: #e8b64c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+input, select, button { font: inherit; }
+.field { background: var(--color-raised); border: 1px solid var(--color-line); border-radius: 8px; padding: 0.45rem 0.65rem; color: var(--color-fg); min-width: 0; }
+.field:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.btn { background: var(--color-accent); color: #07101f; border-radius: 8px; padding: 0.45rem 0.9rem; font-weight: 600; cursor: pointer; }
+.btn:hover { filter: brightness(1.1); }
+.btn-ghost { background: transparent; color: var(--color-muted); border: 1px solid var(--color-line); border-radius: 8px; padding: 0.3rem 0.65rem; cursor: pointer; }
+.btn-ghost:hover { color: var(--color-fg); border-color: var(--color-muted); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--color-muted); font-size: 0.75rem; padding: 0.5rem 0.75rem; white-space: nowrap; }
+td { padding: 0.6rem 0.75rem; border-top: 1px solid var(--color-line); white-space: nowrap; }
+th.r, td.r { text-align: right; }
