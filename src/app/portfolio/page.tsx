@@ -7,10 +7,10 @@ import { addTransaction, createPortfolio, deleteTransaction } from "../actions";
 
 export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ p?: string; error?: string }> }) {
   const sp = await searchParams;
-  const portfolios = listPortfolios();
+  const portfolios = await listPortfolios();
   const current = portfolios.find((x) => String(x.id) === sp.p) ?? portfolios[0];
   const ccy = await displayCurrency();
-  const txs = listTransactions(current.id);
+  const txs = await listTransactions(current.id);
   const prov = getProvider();
 
   let summaryOrError: Awaited<ReturnType<typeof summarise>> | string;

@@ -3,10 +3,11 @@ import Link from "next/link";
 import "./globals.css";
 import { getProvider } from "@/lib/providers";
 import { displayCurrency } from "@/lib/service";
-import { setCurrency } from "./actions";
+import { logout, setCurrency } from "./actions";
+import { authMode } from "@/lib/auth";
 import { SampleBanner } from "@/components/ui";
 
-export const metadata: Metadata = { title: "INVEST", description: "Personal investment intelligence" };
+export const metadata: Metadata = { title: "Morningstar", description: "Personal investment intelligence" };
 
 const NAV = [
   ["/", "Overview"], ["/markets", "Markets"], ["/portfolio", "Portfolio"],
@@ -22,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {provider.isSample && <SampleBanner />}
         <header className="sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link href="/" className="text-sm font-bold tracking-[0.2em]">INVEST</Link>
+            <Link href="/" className="text-sm font-bold tracking-[0.2em]">MORNINGSTAR</Link>
             <nav className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">
               {NAV.map(([href, label]) => (
                 <Link key={href} href={href} className="rounded-md px-2.5 py-1.5 text-muted hover:bg-raised hover:text-fg">{label}</Link>
@@ -38,6 +39,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <button key={c} name="currency" value={c} className={c === ccy ? "btn !px-2 !py-1 text-xs" : "btn-ghost !px-2 !py-1 text-xs"}>{c}</button>
               ))}
             </form>
+            {authMode() === "password" && (
+              <form action={logout}><button className="btn-ghost !px-2 !py-1 text-xs">Sign out</button></form>
+            )}
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>

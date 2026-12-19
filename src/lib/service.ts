@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { db } from "./db";
+import { all } from "./db";
 import { getProvider, type Instrument, type Quote, type Sourced, type Meta } from "./providers";
 import { computePortfolio, type Fx, type PriceInfo, type Summary, type Tx } from "./portfolio";
 
@@ -34,12 +34,13 @@ export async function indexQuotes() {
 }
 
 export interface Portfolio { id: number; name: string }
-export const listPortfolios = (): Portfolio[] => db().prepare("SELECT id, name FROM portfolios ORDER BY id").all() as Portfolio[];
+export const listPortfolios = () => all<Portfolio>("SELECT id, name FROM portfolios ORDER BY id");
 
-export function listTransactions(portfolioId: number): Tx[] {
-  return db().prepare(
+export function listTransactions(portfolioId: number) {
+  return all<Tx>(
     "SELECT id, type, symbol, quantity, price, fee, amount, currency, date FROM transactions WHERE portfolio_id = ? ORDER BY date DESC, id DESC",
-  ).all(portfolioId) as Tx[];
+    [portfolioId],
+  );
 }
 
 export async function priceMap(symbols: string[]): Promise<Map<string, PriceInfo>> {
@@ -62,8 +63,6 @@ export async function summarise(txs: Tx[], display: string): Promise<{ summary: 
 
 // All portfolios combined, for the dashboard.
 export async function summariseAll(display: string) {
-  const txs = db().prepare(
-    "SELECT id, type, symbol, quantity, price, fee, amount, currency, date FROM transactions",
-  ).all() as Tx[];
+  const txs = await all<Tx>("SELECT id, type, symbol, quantity, price, fee, amount, currency, date FROM transactions");
   return summarise(txs, display);
 }

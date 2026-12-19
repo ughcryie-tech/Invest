@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { all } from "@/lib/db";
 import { getProvider } from "@/lib/providers";
 import { displayCurrency, summariseAll, universeQuotes } from "@/lib/service";
 import { fmtMoney, fmtPct, tone } from "@/lib/format";
@@ -11,9 +11,9 @@ export default async function Overview() {
   const ccy = await displayCurrency();
   const [{ summary: s, fxMeta }, rows] = await Promise.all([summariseAll(ccy), universeQuotes()]);
   const p = getProvider();
-  const items = db().prepare(
+  const items = await all<{ wl: string; symbol: string }>(
     "SELECT w.name wl, i.symbol FROM watchlist_items i JOIN watchlists w ON w.id = i.watchlist_id ORDER BY w.id, i.added_at",
-  ).all() as { wl: string; symbol: string }[];
+  );
   const quoted = new Map(rows.map((r) => [r.inst.symbol, r]));
   const hasPortfolio = s.holdings.length > 0 || Object.keys(s.cash).length > 0;
 

@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { all } from "@/lib/db";
 import { getProvider } from "@/lib/providers";
 import { fmtMoney } from "@/lib/format";
 import { Card, Change, ErrorNote, PageTitle, SymbolLink } from "@/components/ui";
@@ -6,8 +6,8 @@ import { addToWatchlist, createWatchlist, deleteWatchlist, removeFromWatchlist }
 
 export default async function Watchlists({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const lists = db().prepare("SELECT id, name FROM watchlists ORDER BY id").all() as { id: number; name: string }[];
-  const items = db().prepare("SELECT watchlist_id id, symbol FROM watchlist_items ORDER BY added_at").all() as { id: number; symbol: string }[];
+  const lists = await all<{ id: number; name: string }>("SELECT id, name FROM watchlists ORDER BY id");
+  const items = await all<{ id: number; symbol: string }>("SELECT watchlist_id id, symbol FROM watchlist_items ORDER BY added_at");
   const p = getProvider();
   const symbols = [...new Set(items.map((i) => i.symbol))];
   const [insts, quotes] = await Promise.all([

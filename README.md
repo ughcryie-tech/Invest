@@ -1,4 +1,4 @@
-# INVEST
+# Morningstar
 
 Personal investment intelligence platform (single user). See the product spec for the full vision; this repo currently implements **Phase 1**.
 
@@ -10,6 +10,17 @@ cp .env.example .env     # optional
 npm run dev              # http://localhost:3000
 npm test                 # portfolio maths
 ```
+
+## Put it online (Vercel + Turso, both free tiers)
+
+1. **Database:** sign in at turso.tech with GitHub. Create a database (pick the region nearest you). Copy its URL (`libsql://...`) and create an auth token.
+2. **Hosting:** sign in at vercel.com with GitHub, choose *Add New → Project*, import this repository.
+3. Before clicking Deploy, add these Environment Variables:
+   - `DATABASE_URL` = the Turso URL
+   - `DATABASE_AUTH_TOKEN` = the Turso token
+   - `APP_PASSWORD` = a long passphrase of your choice (the app stays locked without it)
+   - `MARKET_DATA_PROVIDER` = `sample`
+4. Deploy. Vercel gives you a web address; open it and sign in with your passphrase.
 
 ## Data honesty
 
@@ -32,5 +43,5 @@ The only provider today is `sample`: deterministic, generated numbers shown with
 
 - `src/lib/providers/` provider interface (with provenance metadata) and the sample provider
 - `src/lib/portfolio.ts` pure portfolio calculations (average cost), tested in `portfolio.test.ts`
-- `src/lib/db.ts` SQLite schema (`data/invest.db`, git-ignored)
+- `src/lib/db.ts` SQLite schema (`data/morningstar.db` locally, Turso in production)
 - `src/app/actions.ts` server actions with validation (no overselling, no unknown symbols)

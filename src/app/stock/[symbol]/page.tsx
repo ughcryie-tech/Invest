@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { all } from "@/lib/db";
 import { getProvider, RANGES, type FundamentalKey, type Range } from "@/lib/providers";
 import { fmtCompact, fmtMoney, fmtNum, fmtPct, tone } from "@/lib/format";
 import { Card, Change, ErrorNote, PageTitle, Prov } from "@/components/ui";
@@ -41,8 +41,8 @@ export default async function Stock({ params, searchParams }: {
   const perf = (n: number) => (fb.length > n ? (fb[fb.length - 1].c / fb[fb.length - 1 - n].c - 1) * 100 : null);
   const perfRows: [string, number | null][] = [["1M", perf(21)], ["3M", perf(63)], ["6M", perf(126)], ["1Y", perf(252)], ["3Y", perf(756)], ["5Y", perf(1259)]];
 
-  const lists = db().prepare("SELECT id, name FROM watchlists ORDER BY id").all() as { id: number; name: string }[];
-  const on = new Set((db().prepare("SELECT watchlist_id id FROM watchlist_items WHERE symbol = ?").all(symbol) as { id: number }[]).map((r) => r.id));
+  const lists = await all<{ id: number; name: string }>("SELECT id, name FROM watchlists ORDER BY id");
+  const on = new Set((await all<{ id: number }>("SELECT watchlist_id id FROM watchlist_items WHERE symbol = ?", [symbol])).map((r) => r.id));
   const here = `/stock/${encodeURIComponent(symbol)}`;
 
   const show = (v: number, f: Fmt) =>

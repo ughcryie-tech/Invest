@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
+import { all, run } from "@/lib/db";
 import { getProvider } from "@/lib/providers";
 import { computePortfolio, type Tx, type TxType } from "@/lib/portfolio";
 
@@ -25,13 +25,14 @@ export async function setCurrency(f: FormData) {
 export async function createWatchlist(f: FormData) {
   const name = str(f, "name");
   if (!name) return back("/watchlists", "Name is required.");
-  try { db().prepare("INSERT INTO watchlists (name) VALUES (?)").run(name); }
+  try { await run("INSERT INTO watchlists (name) VALUES (?)", [name]); }
   catch { return back("/watchlists", `A watchlist named "${name}" already exists.`); }
   revalidatePath("/watchlists");
   back("/watchlists");
 }
 export async function deleteWatchlist(f: FormData) {
-  db().prepare("DELETE FROM watchlists WHERE id = ?").run(num(f, "id"));
+  await run("DELETE FROM watchlist_items WHERE watchlist_id = ?", [num(f, "id")]);
+  await run("DELETE FROM watchlists WHERE id = ?", [num(f, "id")]);
   revalidatePath("/", "layout");
   back("/watchlists");
 }
@@ -40,22 +41,19 @@ export async function addToWatchlist(f: FormData) {
   const symbol = str(f, "symbol").toUpperCase();
   const inst = await getProvider().instrument(symbol);
   if (!inst || inst.kind === "index") return back(returnTo, `Unknown symbol "${symbol}".`);
-  db().prepare("INSERT OR IGNORE INTO watchlist_items (watchlist_id, symbol) VALUES (?, ?)").run(num(f, "watchlistId"), symbol);
+  await run("INSERT OR IGNORE INTO watchlist_items (watchlist_id, symbol) VALUES (?, ?)", [num(f, "watchlistId"), symbol]);
   revalidatePath("/", "layout");
   back(returnTo);
 }
 export async function removeFromWatchlist(f: FormData) {
-  db().prepare("DELETE FROM watchlist_items WHERE watchlist_id = ? AND symbol = ?").run(num(f, "watchlistId"), str(f, "symbol"));
+  await run("DELETE FROM watchlist_items WHERE watchlist_id = ? AND symbol = ?", [num(f, "watchlistId"), str(f, "symbol")]);
   revalidatePath("/", "layout");
   back(str(f, "returnTo") || "/watchlists");
 }
 
 /* ---------- portfolio ---------- */
-function load(portfolioId: number): Tx[] {
-  return db().prepare(
-    "SELECT id, type, symbol, quantity, price, fee, amount, currency, date FROM transactions WHERE portfolio_id = ?",
-  ).all(portfolioId) as Tx[];
-}
+const load = (portfolioId: number) =>
+  all<Tx>("SELECT id, type, symbol, quantity, price, fee, amount, currency, date FROM transactions WHERE portfolio_id = ?", [portfolioId]);
 const noFx = () => 1;
 const validate = (txs: Tx[]): string | null => {
   try { computePortfolio(txs, new Map(), noFx, "USD"); return null; }
@@ -65,8 +63,8 @@ const validate = (txs: Tx[]): string | null => {
 export async function createPortfolio(f: FormData) {
   const name = str(f, "name");
   if (!name) return back("/portfolio", "Name is required.");
-  let id: number | bigint;
-  try { id = db().prepare("INSERT INTO portfolios (name) VALUES (?)").run(name).lastInsertRowid; }
+  let id: number | bigint | undefined;
+  try { id = (await run("INSERT INTO portfolios (name) VALUES (?)", [name])).lastInsertRowid; }
   catch { return back("/portfolio", `A portfolio named "${name}" already exists.`); }
   revalidatePath("/", "layout");
   back(`/portfolio?p=${id}`);
@@ -96,12 +94,13 @@ export async function addTransaction(f: FormData) {
   if (type !== "buy" && type !== "sell" && amount <= 0) return back(here, "Amount must be greater than zero.");
 
   const candidate: Tx = { id: Number.MAX_SAFE_INTEGER, type, symbol, quantity, price, fee, amount, currency, date };
-  const problem = validate([...load(pid), candidate]);
+  const problem = validate([...(await load(pid)), candidate]);
   if (problem) return back(here, problem);
 
-  db().prepare(
+  await run(
     "INSERT INTO transactions (portfolio_id, type, symbol, quantity, price, fee, amount, currency, date, note) VALUES (?,?,?,?,?,?,?,?,?,?)",
-  ).run(pid, type, symbol, quantity, price, fee, amount, currency, date, str(f, "note") || null);
+    [pid, type, symbol, quantity, price, fee, amount, currency, date, str(f, "note") || null],
+  );
   revalidatePath("/", "layout");
   back(here);
 }
@@ -110,9 +109,31 @@ export async function deleteTransaction(f: FormData) {
   const pid = num(f, "portfolioId");
   const id = num(f, "id");
   const here = `/portfolio?p=${pid}`;
-  const problem = validate(load(pid).filter((t) => t.id !== id));
+  const problem = validate((await load(pid)).filter((t) => t.id !== id));
   if (problem) return back(here, `Cannot delete: it would make history inconsistent. ${problem}`);
-  db().prepare("DELETE FROM transactions WHERE id = ? AND portfolio_id = ?").run(id, pid);
+  await run("DELETE FROM transactions WHERE id = ? AND portfolio_id = ?", [id, pid]);
   revalidatePath("/", "layout");
   back(here);
+}
+
+/* ---------- sign in / out ---------- */
+export async function login(f: FormData) {
+  const password = process.env.APP_PASSWORD;
+  if (!password) return back("/");
+  const { sessionToken, timingSafeEqual, COOKIE } = await import("@/lib/auth");
+  const given = String(f.get("password") ?? "");
+  if (!timingSafeEqual(given, password)) {
+    await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
+    return back("/login", "Wrong password.");
+  }
+  (await cookies()).set(COOKIE, await sessionToken(password), {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30,
+  });
+  back("/");
+}
+
+export async function logout() {
+  const { COOKIE } = await import("@/lib/auth");
+  (await cookies()).delete(COOKIE);
+  back("/login");
 }
