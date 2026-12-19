@@ -20,7 +20,7 @@ export function PriceChart({ bars, currency }: { bars: { t: string; c: number }[
       <div className="num mb-1 h-5 text-xs text-muted">
         {h ? `${h.t} · ${currency} ${h.c.toFixed(2)}` : `${bars[0].t} → ${bars[bars.length - 1].t} · low ${min.toFixed(2)} · high ${max.toFixed(2)}`}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-64 w-full touch-none" role="img" aria-label="Price history chart"
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-64 w-full touch-none" role="img" aria-label="Price history chart"
         onMouseMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const f = (e.clientX - r.left) / r.width;
@@ -37,7 +37,7 @@ export function PriceChart({ bars, currency }: { bars: { t: string; c: number }[
         {hover != null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="var(--color-muted)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-            <circle cx={x(hover)} cy={y(bars[hover].c)} r="4" fill={color} />
+            <line x1={x(hover)} x2={x(hover)} y1={y(bars[hover].c) - 6} y2={y(bars[hover].c) + 6} stroke={color} strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </g>
         )}
       </svg>
