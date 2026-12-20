@@ -37,11 +37,13 @@ const SCHEMA = `
 `;
 
 async function open(): Promise<Client> {
-  const url = process.env.DATABASE_URL ?? `file:${process.cwd()}/data/morningstar.db`;
+  // TURSO_* are set automatically by Vercel's Turso integration; DATABASE_* are the manual names.
+  const url = process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL ?? `file:${process.cwd()}/data/morningstar.db`;
+  const authToken = process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN;
   if (process.env.VERCEL && url.startsWith("file:")) {
-    throw new Error("DATABASE_URL is not set. On Vercel you need a Turso database (see README).");
+    throw new Error("No database configured. On Vercel, connect a Turso database (see README).");
   }
-  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+  const client = createClient({ url, authToken });
   await client.executeMultiple(SCHEMA);
   return client;
 }
